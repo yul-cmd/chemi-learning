@@ -455,7 +455,7 @@
   <section id="sc-team" class="screen" hidden>
     <span class="eyebrow">Team 궁합</span>
     <h1 style="font-size:30px;margin-top:8px">우리 팀 궁합 &amp; 그라운드 룰</h1>
-    <p class="intro-sub" style="margin-top:8px">팀원 이름만 넣으면 지난 케미 러닝 결과를 바로 불러와요.<br>테스트를 다시 하지 않아도 팀 궁합을 보고 그라운드 룰을 세팅할 수 있어요.</p>
+    <p class="intro-sub" style="margin-top:8px"><b>기수</b>와 <b>팀원 이름</b>만 넣으면 지난 케미 러닝 결과를 바로 찾아와요. (이전 파트·팀은 몰라도 돼요)<br>테스트를 다시 하지 않아도 팀 궁합을 보고 그라운드 룰을 세팅할 수 있어요.</p>
     <p class="note" id="team-sample-note" style="margin-top:6px" hidden>지금은 예시 팀이 채워져 있어요. 우리 팀 정보로 바꿔보세요.</p>
     <div class="card load-box" id="load-box">
       <p class="sec-label">우리 팀 결과 불러오기</p>
@@ -465,7 +465,7 @@
         <input id="load-team" type="number" placeholder="팀" aria-label="팀" inputmode="numeric">
         <button class="btn" id="btn-load">불러오기</button>
       </div>
-      <p class="note" id="load-status">기수·파트·팀을 넣고 아래에 팀원 이름을 입력하면, 이름 옆에 지난 결과가 떠요. 이번 파트에 팀원 모두 테스트를 했다면 [불러오기]로 한 번에 가져올 수도 있어요.</p>
+      <p class="note" id="load-status"><b>기수만 넣고</b> 아래에 팀원 이름을 입력하면, 이름 옆에 가장 최근 파트 결과가 떠요. 이전 파트·팀은 입력하지 않아도 돼요.<br>이번 파트에 팀원 모두 테스트를 했다면 파트·팀까지 넣고 [불러오기]로 한 번에 가져올 수도 있어요.</p>
     </div>
     <details class="more" id="members-box" style="margin-top:14px" open>
       <summary>👥 팀원 이름 입력하기 (지난 결과 자동 불러오기)</summary>
@@ -1144,6 +1144,13 @@ $('members').addEventListener('change', async e => {
   }, false);
 });
 
+// 기수를 나중에 넣거나 바꾸면, 이미 입력한 팀원 이름으로 다시 찾기
+$('load-kisu').addEventListener('change', () => {
+  document.querySelectorAll('#members input[data-f="name"]').forEach(inp => {
+    if (inp.value.trim()) inp.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+});
+
 /* 팀 규칙 */
 let teamCtx = null;
 const rules = { team: '', name: '', goal: '', core: '', reply: '', disagree: '', hurt: '', absent: '', extra: '' };
@@ -1256,13 +1263,13 @@ $('btn-rules-copy').onclick = () => {
 /* 팀원 결과 불러오기 */
 async function loadTeam() {
   const kisu = $('load-kisu').value.trim(), part = $('load-part').value, team = $('load-team').value.trim(), st = $('load-status');
-  if (!kisu || !part || !team) { st.textContent = '기수, 파트, 팀을 모두 입력해주세요.'; return; }
+  if (!kisu || !part || !team) { st.textContent = '[불러오기]는 기수, 파트, 팀이 모두 필요해요. 지난 결과는 기수만 넣고 아래에 팀원 이름을 입력하면 찾을 수 있어요.'; return; }
   if (!WEBHOOK_URL) { st.textContent = '미리보기에서는 불러오기를 할 수 없어요. 아래 “팀원 정보 직접 입력”을 이용해 주세요.'; return; }
   st.textContent = '불러오는 중...';
   try {
     const res = await fetch(`${WEBHOOK_URL}?kisu=${encodeURIComponent(kisu)}&part=${encodeURIComponent(part)}&team=${encodeURIComponent(team)}`);
     const list = await res.json();
-    if (!Array.isArray(list) || !list.length) { st.textContent = `${kisu}기 파트${part} ${team}팀은 이번 파트 결과가 아직 없어요. 아래에 팀원 이름을 입력하면 지난 결과를 불러와요.`; return; }
+    if (!Array.isArray(list) || !list.length) { st.textContent = `${kisu}기 파트${part} ${team}팀은 이번 파트 결과가 아직 없어요. 아래에 팀원 이름을 입력하면 이전 파트 결과를 찾아와요.`; return; }
     members = list.map(r => ({ name: String(r.name), ...normalize(r) }));
     rules.team = team; $('r-team').value = team;
     $('team-sample-note').hidden = true;
