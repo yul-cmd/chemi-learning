@@ -819,7 +819,7 @@ async function start() {
       const p = await findLatest(who.kisu, 4, who.name);
       if (p) {
         mine = { el: p.el, sub: p.sub, dist: p.dist };
-        who.part = p.part ? String(p.part) : ''; who.team = p.team ? String(p.team) : '';
+        who.part = ''; who.team = ''; // 지난 파트·팀은 이번 팀 활동에 쓰지 않음
         renderResult(true);
         return;
       }
@@ -1007,11 +1007,10 @@ const SAMPLE = [
 
 function openTeam() {
   if (who.kisu && !$('load-kisu').value) $('load-kisu').value = who.kisu;
-  if (who.part && !$('load-part').value) $('load-part').value = who.part;
-  if (who.team && !$('load-team').value) $('load-team').value = who.team;
   if (!members.length) {
     if (mine) {
-      members = [{ name: who.name, ...mine }];
+      // 내 결과만 넣고, 나머지 팀원은 이름을 입력해 찾기 (지난 팀원은 불러오지 않음)
+      members = [{ name: who.name, ...mine }, ...[0, 1, 2].map(() => ({ name: '', el: 0, sub: 0, pending: !!WEBHOOK_URL }))];
       $('team-sample-note').hidden = true;
     } else if (!WEBHOOK_URL) {
       members = SAMPLE.map(m => ({ ...m }));
@@ -1021,7 +1020,6 @@ function openTeam() {
     }
   }
   renderMembers(); renderTeam(); show('sc-team');
-  if (WEBHOOK_URL && $('load-kisu').value && $('load-part').value && $('load-team').value) loadTeam();
 }
 
 function opt(list, val, fmt) { return list.map((x, k) => `<option value="${k}"${k === val ? ' selected' : ''}>${fmt(x)}</option>`).join(''); }
