@@ -98,6 +98,7 @@
   .field { display: grid; gap: 6px; min-width: 0; }
   .field.full { grid-column: 1 / -1; }
   .fields.three { grid-template-columns: 1fr 1fr 1fr; }
+  .fields.two { grid-template-columns: 1fr 2fr; }
   .field select, .load-row select {
     width: 100%; min-width: 0; padding: 11px 12px; border-radius: 9px; font-size: 15px;
     border: 1.5px solid var(--line); background: var(--surface2); color: var(--fg);
@@ -345,25 +346,17 @@
       </p>
     </div>
     <div class="card">
-      <div class="fields three">
+      <div class="fields two">
         <div class="field">
           <label for="inp-kisu">기수</label>
           <input id="inp-kisu" type="number" min="1" max="99" placeholder="예) 15" inputmode="numeric">
         </div>
         <div class="field">
-          <label for="inp-part">파트</label>
-          <select id="inp-part"><option value="">선택</option><option value="1">파트1</option><option value="2">파트2</option><option value="3">파트3</option><option value="4">파트4</option></select>
-        </div>
-        <div class="field">
-          <label for="inp-team">팀</label>
-          <input id="inp-team" type="number" min="1" max="20" placeholder="예) 3" inputmode="numeric">
-        </div>
-        <div class="field full">
           <label for="inp-name">이름</label>
           <input id="inp-name" type="text" placeholder="이름을 입력해주세요">
         </div>
       </div>
-      <p class="err" id="err" hidden>기수, 파트, 팀, 이름을 모두 입력해주세요.</p>
+      <p class="err" id="err" hidden>기수와 이름을 모두 입력해주세요.</p>
       <div class="stack">
         <button class="btn" id="btn-start">내 케미 캐릭터 찾기</button>
         <button class="btn ghost" id="btn-team-open">바로 팀 그라운드 룰 세팅하기</button>
@@ -817,19 +810,18 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
-/* 시작: 파트별 1인 1회 확인 */
+/* 시작: 1인 1회 확인 (기수 + 이름으로 이전 응답 찾기) */
 async function start() {
-  who = { kisu: $('inp-kisu').value.trim(), part: $('inp-part').value, team: $('inp-team').value.trim(), name: $('inp-name').value.trim() };
-  if (!who.kisu || !who.part || !who.team || !who.name) { $('err').hidden = false; return; }
+  who = { kisu: $('inp-kisu').value.trim(), part: '', team: '', name: $('inp-name').value.trim() };
+  if (!who.kisu || !who.name) { $('err').hidden = false; return; }
   $('err').hidden = true;
   if (WEBHOOK_URL) {
     const btn = $('btn-start'); btn.disabled = true; btn.textContent = '응답 기록 확인 중...';
     try {
-      const res = await fetch(`${WEBHOOK_URL}?mode=person&kisu=${encodeURIComponent(who.kisu)}&part=${encodeURIComponent(who.part)}&name=${encodeURIComponent(nameKey(who.name))}`);
-      const p = await res.json();
-      if (p && p.el !== undefined && p.el !== '') {
-        mine = normalize(p);
-        if (p.team) who.team = String(p.team);
+      const p = await findLatest(who.kisu, 4, who.name);
+      if (p) {
+        mine = { el: p.el, sub: p.sub, dist: p.dist };
+        who.part = p.part ? String(p.part) : ''; who.team = p.team ? String(p.team) : '';
         renderResult(true);
         return;
       }
@@ -906,7 +898,7 @@ function renderResult(isExisting) {
   const total = mine.dist.reduce((a, b) => a + b, 0) || 1;
   $('res-eyebrow').textContent = isExisting ? '이미 응답한 결과예요 · 나의 케미 캐릭터는' : '학습 완료! 나의 케미 캐릭터는';
   const seal = $('res-seal'); seal.className = `seal big e${mine.el}`; seal.textContent = e.ch;
-  $('res-who').textContent = `${who.kisu}기 · 파트${who.part} · ${who.team}팀 · ${who.name}`;
+  $('res-who').textContent = [`${who.kisu}기`, who.part && `파트${who.part}`, who.team && `${who.team}팀`, who.name].filter(Boolean).join(' · ');
   $('res-name').textContent = `${e.ch} ${e.name}`;
   $('res-sub').textContent = `서브 캐릭터 · ${sb.ch} ${sb.name}`;
   $('res-tags').innerHTML = `<span class="tag">${e.en}</span><span class="tag">서브 ${sb.en}</span>`;
@@ -926,7 +918,7 @@ function renderResult(isExisting) {
     `<div class="rel-item"><span class="seal e${j}">${EL[j].ch}</span><span><b>시너지</b>${EL[j].name}</span></div>`).join('');
 
   $('share-text').textContent =
-`[파트${who.part} ${who.team}팀] ${who.name}의 케미 캐릭터
+`[${who.kisu}기] ${who.name}의 케미 캐릭터
 ${e.ch} ${e.name}  (서브 ${sb.ch} ${sb.short})
 "${e.concept}"
 
@@ -939,7 +931,7 @@ ${e.manual.map(x => '- ' + x).join('\n')}
 - ${e.careful}`;
 
   const st = $('sub-status');
-  if (isExisting) { st.hidden = false; st.textContent = `파트${who.part} 테스트는 이미 응답했어요. 잘못 응답한 경우에는 허율 담당자에게 문의해 주세요!`; }
+  if (isExisting) { st.hidden = false; st.textContent = `테스트는 이미 응답했어요. 잘못 응답한 경우에는 허율 담당자에게 문의해 주세요!`; }
   else st.hidden = true;
   show('sc-result');
 }
@@ -1132,7 +1124,7 @@ $('members').addEventListener('change', async e => {
   if (members[i] !== m || m.name.trim() !== name) return;
   if (!f) { setSrc('지난 결과가 없어요 · 오른쪽에서 캐릭터를 골라 주세요', 'miss'); renderTeam(); return; }
   Object.assign(m, { el: f.el, sub: f.sub, pending: false });
-  setSrc(`${EL[f.el].ch} ${EL[f.el].name} · 파트${f.part} 결과`, 'ok');
+  setSrc(`${EL[f.el].ch} ${EL[f.el].name} · ${f.part ? '파트' + f.part + ' ' : '지난 '}결과`, 'ok');
   const row = document.querySelector(`.member[data-i="${i}"]`);
   if (row) { const sl = row.querySelector('.seal'); sl.className = `seal sm e${f.el}`; sl.textContent = EL[f.el].ch; $(`m-el-${i}`).value = f.el; }
   renderTeam();
@@ -1285,25 +1277,26 @@ $('btn-start').onclick = start;
 $('btn-back').onclick = () => { if (cur > 0) { cur--; renderQ(); } };
 $('btn-next').onclick = next;
 $('btn-copy').onclick = () => copyText($('share-text').textContent, $('btn-copy'), '팀 채널에 올릴 결과 복사', $('share-text'));
-$('btn-save-me').onclick = e => saveImage($('result-capture'), `케미러닝_파트${who.part}_${who.name || '나'}.png`, e.currentTarget);
+$('btn-save-me').onclick = e => saveImage($('result-capture'), `케미러닝_${who.kisu}기_${who.name || '나'}.png`, e.currentTarget);
 $('btn-retry').onclick = () => show('sc-intro');
 $('btn-team-open').onclick = () => {
-  if (!who.kisu) { who.kisu = $('inp-kisu').value.trim(); who.part = $('inp-part').value; who.team = $('inp-team').value.trim(); who.name = $('inp-name').value.trim(); }
+  if (!who.kisu) { who.kisu = $('inp-kisu').value.trim(); who.part = ''; who.team = ''; who.name = $('inp-name').value.trim(); }
   openTeam();
 };
 $('btn-team-from-result').onclick = () => { members = []; openTeam(); };
 
 /* 지난 파트 결과로 그라운드 룰만 세팅 */
 async function findLatest(kisu, part, name) {
-  // 이번 파트에 이미 결과가 있으면 그걸, 없으면 이전 파트를 최근 순으로 찾기
-  for (let p = +part; p >= 1; p--) {
+  // 이번 파트 → 이전 파트 → 파트 없이 저장된 결과 순으로, 가장 최근 결과 찾기 (동시에 조회)
+  const parts = []; for (let p = +part; p >= 1; p--) parts.push(p); parts.push('');
+  const found = await Promise.all(parts.map(async p => {
     try {
       const res = await fetch(`${WEBHOOK_URL}?mode=person&kisu=${encodeURIComponent(kisu)}&part=${p}&name=${encodeURIComponent(nameKey(name))}`);
       const r = await res.json();
-      if (r && r.el !== undefined && r.el !== '') return { part: p, ...normalize(r) };
-    } catch (e) { /* 다음 파트로 */ }
-  }
-  return null;
+      return r && r.el !== undefined && r.el !== '' ? { part: p, team: r.team, ...normalize(r) } : null;
+    } catch (e) { return null; }
+  }));
+  return found.find(Boolean) || null;
 }
 
 $('btn-team-back').onclick = () => show('sc-intro');
