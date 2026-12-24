@@ -220,6 +220,7 @@
   .load-box .sec-label { margin: 0; }
   .load-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
   .load-row input { min-width: 0; padding: 10px 12px; border-radius: 9px; font-size: 14px; border: 1.5px solid var(--line); background: var(--surface2); color: var(--fg); }
+  .load-row.kisu-only { grid-template-columns: 1fr; }
   .load-row .btn { width: auto; padding: 10px 18px; font-size: 14px; }
 
   /* 팀 규칙 */
@@ -448,20 +449,17 @@
   <section id="sc-team" class="screen" hidden>
     <span class="eyebrow">Team 궁합</span>
     <h1 style="font-size:30px;margin-top:8px">우리 팀 궁합 &amp; 그라운드 룰</h1>
-    <p class="intro-sub" style="margin-top:8px"><b>기수</b>와 <b>팀원 이름</b>만 넣으면 지난 케미 러닝 결과를 바로 찾아와요. (이전 파트·팀은 몰라도 돼요)<br>테스트를 다시 하지 않아도 팀 궁합을 보고 그라운드 룰을 세팅할 수 있어요.</p>
+    <p class="intro-sub" style="margin-top:8px">기수와 이름을 입력하면 팀원의 케미 러닝 캐릭터 결과를 확인할 수 있어요!</p>
     <p class="note" id="team-sample-note" style="margin-top:6px" hidden>지금은 예시 팀이 채워져 있어요. 우리 팀 정보로 바꿔보세요.</p>
     <div class="card load-box" id="load-box">
-      <p class="sec-label">우리 팀 결과 불러오기</p>
-      <div class="load-row">
-        <input id="load-kisu" type="number" placeholder="기수" aria-label="기수" inputmode="numeric">
-        <select id="load-part" aria-label="파트"><option value="">파트</option><option value="1">파트1</option><option value="2">파트2</option><option value="3">파트3</option><option value="4">파트4</option></select>
-        <input id="load-team" type="number" placeholder="팀" aria-label="팀" inputmode="numeric">
-        <button class="btn" id="btn-load">불러오기</button>
+      <div class="load-row kisu-only">
+        <input id="load-kisu" type="number" placeholder="기수 입력 (예: 16)" aria-label="기수" inputmode="numeric">
       </div>
-      <p class="note" id="load-status"><b>기수만 넣고</b> 아래에 팀원 이름을 입력하면, 이름 옆에 가장 최근 파트 결과가 떠요. 이전 파트·팀은 입력하지 않아도 돼요.<br>이번 파트에 팀원 모두 테스트를 했다면 파트·팀까지 넣고 [불러오기]로 한 번에 가져올 수도 있어요.</p>
+      <input id="load-part" type="hidden"><input id="load-team" type="hidden">
+      <button id="btn-load" hidden></button><p class="note" id="load-status" hidden></p>
     </div>
     <details class="more" id="members-box" style="margin-top:14px" open>
-      <summary>👥 팀원 이름 입력하기 (지난 결과 자동 불러오기)</summary>
+      <summary>👥 팀원 이름 입력하기</summary>
       <div class="members" id="members"></div>
       <div class="add-row">
         <button class="link-btn" id="btn-add">+ 팀원 추가</button>
